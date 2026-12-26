@@ -10,6 +10,14 @@ import org.bukkit.configuration.file.YamlConfiguration;
 final class WalletDatabase {
     private WalletDatabase() {}
 
+    static String mysqlParams(String params) {
+        // Existing installations retain config.yml when the plugin is upgraded.
+        String options = "&" + params + "&";
+        if (!options.contains("&connectTimeout=")) params += "&connectTimeout=3000";
+        if (!options.contains("&socketTimeout=")) params += "&socketTimeout=5000";
+        return params;
+    }
+
     static Accounts open(JiuJiuEco plugin) throws Exception {
         YamlConfiguration config = new YamlConfiguration();
         config.load(new File(plugin.getDataFolder(), "config.yml"));
@@ -20,7 +28,7 @@ final class WalletDatabase {
             Class.forName("com.mysql.cj.jdbc.Driver");
             String url = "jdbc:mysql://" + config.getString("mysql.host", "localhost") + ":"
                     + config.getInt("mysql.port", 3306) + "/" + config.getString("mysql.database", "jiujiueco")
-                    + "?" + config.getString("mysql.jdbc-params", "useSSL=true");
+                    + "?" + mysqlParams(config.getString("mysql.jdbc-params", "useSSL=true"));
             connections = () -> DriverManager.getConnection(url, config.getString("mysql.username"), config.getString("mysql.password"));
         } else if ("sqlite".equalsIgnoreCase(backend)) {
             Class.forName("org.sqlite.JDBC");

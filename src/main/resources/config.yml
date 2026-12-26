@@ -6,6 +6,6 @@ mysql:
   database: jiujiueco
   username: root
   password: ''
-  jdbc-params: 'useSSL=true&serverTimezone=UTC'
+  jdbc-params: 'useSSL=true&serverTimezone=UTC&connectTimeout=3000&socketTimeout=5000'
 sqlite:
   file: jiujiueco.db

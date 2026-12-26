@@ -1,10 +1,10 @@
 # JiuJiuEco
 
-JiuJiuEco 在服务器启动阶段向 Vault 注册 J 点钱包，使用 JiuJiuLib 2.4.4 的命令、语言、任务调度和 PlaceholderAPI 接口。U 点由 PlayerPoints 管理。
+JiuJiuEco 在服务器启动阶段向 Vault 注册 J 点钱包，使用 JiuJiuLib 2.4.6 的命令、语言、任务调度和 PlaceholderAPI 接口。U 点由 PlayerPoints 管理。
 
 ## 安装
 
-停服，将旧钱包 JAR 替换为 `JiuJiuEco-1.0.2.jar`，并更新 JiuJiuLib 至 2.4.4。保留 Vault 和现有 JiuJiuEco 数据目录。默认库为 `plugins/JiuJiuEco/jiujiueco.db`。如需 MySQL，启动前在 `plugins/JiuJiuEco/config.yml` 设置 `storage: mysql` 和连接信息。钱包表名为 `jiujiueco_wallet`。
+停服，将旧钱包 JAR 替换为 `JiuJiuEco-1.0.3.jar`，并更新 JiuJiuLib 至 2.4.6。保留 Vault 和现有 JiuJiuEco 数据目录。默认库为 `plugins/JiuJiuEco/jiujiueco.db`。如需 MySQL，启动前在 `plugins/JiuJiuEco/config.yml` 设置 `storage: mysql` 和连接信息。钱包表名为 `jiujiueco_wallet`。
 
 ## 命令
 
@@ -12,6 +12,10 @@ JiuJiuEco 在服务器启动阶段向 Vault 注册 J 点钱包，使用 JiuJiuLi
 - `/pay <玩家> <金额>` 一次完成扣款和入账。付款人可见剩余余额，在线收款人会收到通知。默认玩家拥有 `jiujiueco.user.pay`。
 - `/eco give|take|set <玩家> <金额>` 调整余额。管理员可使用 `jiujiueco.eco` 或单项权限 `jiujiueco.eco.give`、`jiujiueco.eco.take`、`jiujiueco.eco.set`。
 - `/eco reload` 重新加载钱包的语言文件，需要 `jiujiueco.reload`（默认 OP）。
+
+Vault 的 `getBalance`、`has` 和 `hasAccount` 读取本地已提交快照，包括零余额账户。共享 MySQL 时，查询会登记下一轮异步刷新。远端变更在刷新成功前可能显示旧值，首次查询也可能读到旧值。扣款必须检查 Vault 交易结果，不能仅凭余额快照发货。Vault 写入仍同步等待事务结果。
+
+MySQL 连接和读超时默认分别为 3000 和 5000 毫秒。旧配置也会补上缺少的默认值，`mysql.jdbc-params` 中显式指定的 `connectTimeout` 和 `socketTimeout` 优先。连接异常时先核对交易结果，避免重复扣款。
 
 金额最多保留八位小数。SQLite 和 MySQL 都在同一数据库事务内完成转账。
 
@@ -27,4 +31,4 @@ JiuJiuEco 在服务器启动阶段向 Vault 注册 J 点钱包，使用 JiuJiuLi
 
 ## 构建
 
-使用 JDK 25。在 JiuJiuLib 工程运行 `gradlew :jiujiulib-api:publishToMavenLocal`，然后使用同一本地 Maven 仓库在本工程运行 `mvn clean verify`。成品为 `target/JiuJiuEco-1.0.2.jar`。
+使用 JDK 25。在 JiuJiuLib 工程运行 `gradlew :jiujiulib-api:publishToMavenLocal`，然后使用同一本地 Maven 仓库在本工程运行 `mvn clean verify`。成品为 `target/JiuJiuEco-1.0.3.jar`。

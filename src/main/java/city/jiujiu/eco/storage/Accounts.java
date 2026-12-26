@@ -33,7 +33,7 @@ public final class Accounts implements AutoCloseable {
         this.mysql = mysql;
         try (Statement s = db.createStatement()) {
             s.executeUpdate("CREATE TABLE IF NOT EXISTS jiujiueco_wallet (player VARCHAR(36) PRIMARY KEY, units BIGINT NOT NULL)");
-            try (ResultSet rows = s.executeQuery("SELECT player, units FROM jiujiueco_wallet WHERE units <> 0")) {
+            try (ResultSet rows = s.executeQuery("SELECT player, units FROM jiujiueco_wallet")) {
                 while (rows.next()) display.put(UUID.fromString(rows.getString(1)), rows.getLong(2));
             }
         }
@@ -64,14 +64,25 @@ public final class Accounts implements AutoCloseable {
         String sql = "INSERT INTO jiujiueco_wallet(player,units) VALUES(?,0)" +
             (mysql ? " ON DUPLICATE KEY UPDATE player=VALUES(player)" : " ON CONFLICT(player) DO NOTHING");
         try (PreparedStatement s=connection().prepareStatement(sql)) {
-            s.setString(1,id.toString()); s.executeUpdate(); return true;
+            s.setString(1,id.toString());
+            s.executeUpdate();
+            // An upsert can find an existing nonzero account on another server.
+            // Never publish the provisional row created inside a transaction.
+            if (!inTransaction) publish(id, balance(id));
+            return true;
         }
     }
     public enum Change { GIVE, TAKE, SET }
-    /** Memory-only snapshot for PAPI readers. Publish after the database commits. */
-    public long displayBalance(UUID id) {
+    // Vault and PAPI can run on region threads. Never acquire the JDBC monitor
+    // here, including on cache misses. A present zero is a real account.
+    private Long snapshot(UUID id) {
         if (mysql) synchronized (requested) { requested.add(id); }
-        return display.getOrDefault(id, 0L);
+        return display.get(id);
+    }
+    public boolean displayExists(UUID id) { return snapshot(id) != null; }
+    public long displayBalance(UUID id) {
+        Long units = snapshot(id);
+        return units == null ? 0L : units;
     }
     public boolean sharedDatabase() { return mysql; }
 
@@ -100,8 +111,7 @@ public final class Accounts implements AutoCloseable {
         }
     }
     private void publish(UUID id, long balance) {
-        if (balance == 0) display.remove(id);
-        else display.put(id, balance);
+        display.put(id, balance);
     }
     /** Returns the committed balance. Rejecting a mutation rolls back all participating rows. */
     public synchronized long change(UUID id, long units, Change change) throws SQLException {

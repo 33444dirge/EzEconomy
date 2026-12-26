@@ -34,7 +34,7 @@ public final class VaultWallet extends AbstractEconomy {
         }
     }
     private static EconomyResponse unsupported(){return new EconomyResponse(0,0,EconomyResponse.ResponseType.NOT_IMPLEMENTED,"Bank accounts unsupported");}
-    public boolean hasAccount(OfflinePlayer p) { try { return accounts.exists(p.getUniqueId()); } catch (SQLException e) { throw new IllegalStateException(e); } }
+    public boolean hasAccount(OfflinePlayer p) { return accounts.displayExists(p.getUniqueId()); }
     public boolean hasAccount(String p) { return hasAccount(plugin.player(p)); }
     public boolean hasAccount(String p, String world) { return hasAccount(plugin.player(p)); }
     public boolean hasAccount(OfflinePlayer p, String world) { return hasAccount(p); }
@@ -42,7 +42,7 @@ public final class VaultWallet extends AbstractEconomy {
     public boolean createPlayerAccount(String p) { return createPlayerAccount(plugin.player(p)); }
     public boolean createPlayerAccount(String p, String world) { return createPlayerAccount(plugin.player(p)); }
     public boolean createPlayerAccount(OfflinePlayer p, String world) { return createPlayerAccount(p); }
-    public double getBalance(OfflinePlayer p) { try { return Accounts.amount(accounts.balance(p.getUniqueId())).doubleValue(); } catch (SQLException e) { throw new IllegalStateException(e); } }
+    public double getBalance(OfflinePlayer p) { return Accounts.amount(accounts.displayBalance(p.getUniqueId())).doubleValue(); }
     public double getBalance(String p) { return getBalance(plugin.player(p)); }
     public double getBalance(String p, String world) { return getBalance(plugin.player(p)); }
     public double getBalance(OfflinePlayer p, String world) { return getBalance(p); }
